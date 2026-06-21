@@ -106,7 +106,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const data = $('Validate & Extract Data').item.json;\nconst errors = [];\nif (!data.cv_text || data.cv_text.trim() === '') {\n  errors.push('cv_text is missing or empty');\n}\nif (!data.email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(data.email)) {\n  errors.push('email is missing or invalid format');\n}\nconst log = {\n  error: 'Validation failed',\n  timestamp: new Date().toISOString(),\n  applicant_name: data.applicant_name || 'unknown',\n  validation_errors: errors\n};\nconsole.error(JSON.stringify(log));\nreturn [{ json: { ...log, success: false } }];"
+        "jsCode": "const data = $('Validate & Extract Data').item.json;\nconst errors = [];\nif (!data.cv_text || data.cv_text.trim() === '') errors.push('cv_text is missing or empty');\nif (!data.email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(data.email)) errors.push('email is missing or invalid format');\nconst log = { error: 'Validation failed', timestamp: new Date().toISOString(), applicant_name: data.applicant_name || 'unknown', validation_errors: errors };\nconsole.error(JSON.stringify(log));\nreturn [{ json: { ...log, success: false } }];"
       },
       "id": "n04",
       "name": "Validation Error Log",
@@ -116,7 +116,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const role = $json.role || 'default';\nconst jds = {\n  software_engineer: 'Position: Senior Software Engineer\\n\\nRequired Skills:\\n- 3+ years professional software development\\n- Python, JavaScript or TypeScript\\n- React or Vue.js for frontend\\n- RESTful API design\\n- Cloud platforms (AWS, GCP or Azure)\\n- Docker and CI/CD pipelines\\n- PostgreSQL or MongoDB\\n\\nNice to Have:\\n- Microservices architecture\\n- GraphQL\\n- Open source contributions\\n\\nResponsibilities:\\n- Design and implement full-stack features\\n- Write clean, testable, well-documented code\\n- Conduct code reviews and mentor junior engineers\\n- Collaborate with product and design teams',\n  data_scientist: 'Position: Data Scientist\\n\\nRequired Skills:\\n- 2+ years in data science or machine learning\\n- Python (pandas, numpy, scikit-learn)\\n- TensorFlow or PyTorch\\n- Strong statistics and hypothesis testing\\n- SQL and data warehousing\\n- Communicating insights to non-technical stakeholders\\n\\nNice to Have:\\n- NLP or computer vision\\n- MLOps and model deployment\\n- Apache Spark\\n\\nResponsibilities:\\n- Develop and deploy machine learning models\\n- Analyse large datasets for trends and patterns\\n- Build data pipelines and ETL processes\\n- Present findings to stakeholders',\n  product_manager: 'Position: Product Manager\\n\\nRequired Skills:\\n- 3+ years product management experience\\n- Agile/scrum methodology\\n- Data-driven decision making\\n- Stakeholder management\\n- User research and usability testing\\n- Writing clear product requirements and user stories\\n\\nNice to Have:\\n- Technical background\\n- B2B SaaS experience\\n- Jira, Figma, Mixpanel\\n\\nResponsibilities:\\n- Define product vision and roadmap\\n- Prioritise features based on user needs\\n- Collaborate with design, engineering and marketing\\n- Track and analyse product metrics',\n  default: 'Position: Professional Role\\n\\nRequired Skills:\\n- Relevant professional experience\\n- Strong communication and collaboration skills\\n- Problem-solving and analytical thinking\\n- Ability to work in a fast-paced team environment\\n\\nResponsibilities:\\n- Deliver high-quality work within deadlines\\n- Collaborate with cross-functional teams\\n- Continuously learn and adapt to new challenges'\n};\nconst jd = jds[role] || jds['default'];\nreturn [{ json: { ...$json, job_description: jd } }];"
+        "jsCode": "const role = $json.role || 'default';\nconst jds = {\n  software_engineer: 'Position: Senior Software Engineer. Required Skills: 3+ years professional software development, Python/JavaScript/TypeScript, React or Vue.js, RESTful API design, Cloud platforms (AWS/GCP/Azure), Docker and CI/CD pipelines, PostgreSQL or MongoDB. Nice to Have: Microservices, GraphQL, open source contributions. Responsibilities: Build full-stack features, code reviews, mentor junior engineers, collaborate with product and design.',\n  data_scientist: 'Position: Data Scientist. Required Skills: 2+ years in data science or ML, Python (pandas/numpy/scikit-learn), TensorFlow or PyTorch, strong statistics and SQL, communicating insights to non-technical stakeholders. Nice to Have: NLP, computer vision, MLOps, Apache Spark. Responsibilities: Build and deploy ML models, analyse large datasets, build data pipelines, present findings to stakeholders.',\n  product_manager: 'Position: Product Manager. Required Skills: 3+ years product management, agile/scrum, data-driven decision making, stakeholder management, user research, writing clear requirements. Nice to Have: Technical background, B2B SaaS, Jira/Figma/Mixpanel. Responsibilities: Define product vision and roadmap, prioritise features, collaborate cross-functionally, track product metrics.',\n  marketing_manager: 'Position: Marketing Manager. Required Skills: 3+ years marketing experience, digital marketing, SEO/SEM, content strategy, Google Analytics, budget management. Nice to Have: B2B marketing, ABM, video production. Responsibilities: Lead marketing campaigns, manage content calendar, report on performance.',\n  default: 'Position: Professional Role. Required Skills: Relevant professional experience, strong communication and collaboration, problem-solving, ability to work in a fast-paced team. Responsibilities: Deliver high-quality work within deadlines, collaborate cross-functionally, continuously learn and adapt.'\n};\nconst jd = jds[role] || jds['default'];\nreturn [{ json: { ...$json, job_description: jd } }];"
       },
       "id": "n05",
       "name": "Load Job Description",
@@ -126,33 +126,19 @@
     },
     {
       "parameters": {
-        "resource": "chat",
-        "modelId": {
-          "__rl": true,
-          "value": "gpt-4o",
-          "mode": "list",
-          "cachedResultName": "gpt-4o"
-        },
-        "messages": {
-          "values": [
-            {
-              "role": "system",
-              "content": "You are an expert HR recruiter and CV screening specialist. Evaluate the candidate CV against the job description.\n\nRespond with ONLY a valid JSON object — no markdown, no code blocks, no explanation outside the JSON.\n\nThe JSON must contain exactly these 8 fields:\n- overall_score (integer 0-100): weighted composite — skills 40%, experience 35%, culture 25%\n- skills_match (integer 0-100): candidate skills vs required skills\n- experience_match (integer 0-100): years and relevance vs job requirement\n- culture_fit (integer 0-100): communication style, achievements, soft indicators\n- decision (string): exactly \"Shortlisted\" if score>=75, \"Under Review\" if 50-74, \"Rejected\" if <50\n- rationale (string): 2-3 plain-English sentences explaining the score\n- red_flags (array of strings): concerns or missing requirements; empty array [] if none\n- strengths (array of strings): exactly 3 standout qualities from the CV"
-            },
-            {
-              "role": "user",
-              "content": "=Evaluate this candidate:\n\nNAME: {{ $json.applicant_name }}\nROLE APPLIED FOR: {{ $json.role }}\nYEARS OF EXPERIENCE: {{ $json.years_experience }}\nSKILLS: {{ $json.skills }}\n\nCV TEXT:\n{{ $json.cv_text }}\n\nJOB DESCRIPTION:\n{{ $json.job_description }}"
-            }
-          ]
-        },
-        "options": {
-          "temperature": 0
-        }
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({model:'gpt-4o',temperature:0,messages:[{role:'system',content:'You are an expert HR recruiter. Respond ONLY with a valid JSON object — no markdown, no explanation. The JSON must have exactly 8 fields: overall_score (integer 0-100, weighted: skills 40% + experience 35% + culture 25%), skills_match (integer 0-100), experience_match (integer 0-100), culture_fit (integer 0-100), decision (string: Shortlisted if score>=75, Under Review if 50-74, Rejected if <50), rationale (string: 2-3 plain sentences), red_flags (array of strings, empty array if none), strengths (array of exactly 3 strings).'},{role:'user',content:'Evaluate this candidate. NAME: ' + $json.applicant_name + '. ROLE: ' + $json.role + '. YEARS EXPERIENCE: ' + $json.years_experience + '. SKILLS: ' + $json.skills + '. CV TEXT: ' + $json.cv_text + '. JOB DESCRIPTION: ' + $json.job_description}]}) }}",
+        "options": {}
       },
       "id": "n06",
       "name": "CV Screening Agent",
-      "type": "n8n-nodes-base.openAi",
-      "typeVersion": 1.4,
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
       "position": [960, 300],
       "credentials": {
         "openAiApi": {
@@ -163,7 +149,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const raw = $json.message?.content\n  || $json.choices?.[0]?.message?.content\n  || $json.text\n  || '';\n\nif (!raw) throw new Error('No content returned from CV Screening Agent');\n\nconst cleaned = raw.replace(/```json\\s*/gi, '').replace(/```\\s*/g, '').trim();\n\nlet result;\ntry {\n  result = JSON.parse(cleaned);\n} catch (e) {\n  throw new Error('CV Screening Agent returned invalid JSON: ' + e.message + ' | Raw (first 300 chars): ' + raw.slice(0, 300));\n}\n\nconst required = ['overall_score','skills_match','experience_match','culture_fit','decision','rationale','red_flags','strengths'];\nconst missing = required.filter(f => result[f] === undefined);\nif (missing.length > 0) throw new Error('Screening JSON missing fields: ' + missing.join(', '));\n\n['overall_score','skills_match','experience_match','culture_fit'].forEach(k => {\n  result[k] = Math.max(0, Math.min(100, parseInt(result[k]) || 0));\n});\n\nif (!Array.isArray(result.red_flags)) result.red_flags = [result.red_flags].filter(Boolean);\nif (!Array.isArray(result.strengths))  result.strengths  = [result.strengths].filter(Boolean);\n\nif      (result.overall_score >= 75) result.decision = 'Shortlisted';\nelse if (result.overall_score >= 50) result.decision = 'Under Review';\nelse                                  result.decision = 'Rejected';\n\nconst upstream = $('Load Job Description').item.json;\nreturn [{ json: { ...upstream, ...result } }];"
+        "jsCode": "const raw = $json.choices?.[0]?.message?.content\n  || $json.message?.content\n  || $json.text\n  || '';\n\nif (!raw) throw new Error('No content returned from CV Screening Agent');\n\nconst cleaned = raw.replace(/```json\\s*/gi, '').replace(/```\\s*/g, '').trim();\n\nlet result;\ntry {\n  result = JSON.parse(cleaned);\n} catch (e) {\n  throw new Error('CV Screening Agent returned invalid JSON: ' + e.message + ' | Raw: ' + raw.slice(0, 300));\n}\n\nconst required = ['overall_score','skills_match','experience_match','culture_fit','decision','rationale','red_flags','strengths'];\nconst missing = required.filter(f => result[f] === undefined);\nif (missing.length > 0) throw new Error('Screening JSON missing fields: ' + missing.join(', '));\n\n['overall_score','skills_match','experience_match','culture_fit'].forEach(k => {\n  result[k] = Math.max(0, Math.min(100, parseInt(result[k]) || 0));\n});\n\nif (!Array.isArray(result.red_flags)) result.red_flags = [result.red_flags].filter(Boolean);\nif (!Array.isArray(result.strengths))  result.strengths  = [result.strengths].filter(Boolean);\n\nif      (result.overall_score >= 75) result.decision = 'Shortlisted';\nelse if (result.overall_score >= 50) result.decision = 'Under Review';\nelse                                  result.decision = 'Rejected';\n\nconst upstream = $('Load Job Description').item.json;\nreturn [{ json: { ...upstream, ...result } }];"
       },
       "id": "n07",
       "name": "Parse Screening Result",
@@ -237,33 +223,19 @@
     },
     {
       "parameters": {
-        "resource": "chat",
-        "modelId": {
-          "__rl": true,
-          "value": "gpt-4o",
-          "mode": "list",
-          "cachedResultName": "gpt-4o"
-        },
-        "messages": {
-          "values": [
-            {
-              "role": "system",
-              "content": "You are a warm and enthusiastic HR recruiter writing a personalised shortlisting email. Tone: excited, professional, celebratory. The email must: congratulate the candidate warmly by name, mention 1-2 of their specific strengths, explain that an interview invitation will follow shortly, and close with genuine enthusiasm. Write the email body only — no subject line. Keep it 150-200 words."
-            },
-            {
-              "role": "user",
-              "content": "=Write a shortlisting email for:\nName: {{ $json.applicant_name }}\nRole: {{ $json.role.replace(/_/g, ' ') }}\nOverall Score: {{ $json.overall_score }}/100\nKey Strengths: {{ $json.strengths.join(', ') }}\nNote: A Google Calendar interview invite will be sent separately."
-            }
-          ]
-        },
-        "options": {
-          "temperature": 0.7
-        }
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({model:'gpt-4o',temperature:0.7,messages:[{role:'system',content:'You are a warm and enthusiastic HR recruiter writing a personalised shortlisting email. Tone: excited, professional, celebratory. The email must: congratulate the candidate warmly by name, mention 1-2 of their specific strengths, explain that an interview invitation will follow shortly, and close with genuine enthusiasm. Write the email body only — no subject line. Keep it 150-200 words.'},{role:'user',content:'Write a shortlisting email for: Name: ' + $json.applicant_name + '. Role: ' + $json.role.replace(/_/g,' ') + '. Score: ' + $json.overall_score + '/100. Key Strengths: ' + $json.strengths.join(', ') + '. Note: A Google Calendar interview invite will be sent separately.'}]}) }}",
+        "options": {}
       },
       "id": "n09",
       "name": "Shortlisted Email Agent",
-      "type": "n8n-nodes-base.openAi",
-      "typeVersion": 1.4,
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
       "position": [1680, 80],
       "credentials": {
         "openAiApi": {
@@ -277,7 +249,7 @@
         "sendTo": "={{ $('Validate & Extract Data').item.json.email }}",
         "subject": "={{ 'Congratulations ' + $('Validate & Extract Data').item.json.applicant_name + ' — You have been shortlisted for ' + $('Validate & Extract Data').item.json.role.replace(/_/g, ' ') }}",
         "emailType": "text",
-        "message": "={{ $json.message?.content || $json.choices?.[0]?.message?.content || '' }}",
+        "message": "={{ $json.choices?.[0]?.message?.content || $json.message?.content || '' }}",
         "options": {}
       },
       "id": "n10",
@@ -330,33 +302,19 @@
     },
     {
       "parameters": {
-        "resource": "chat",
-        "modelId": {
-          "__rl": true,
-          "value": "gpt-4o",
-          "mode": "list",
-          "cachedResultName": "gpt-4o"
-        },
-        "messages": {
-          "values": [
-            {
-              "role": "system",
-              "content": "You are a professional HR recruiter writing a holding email to a candidate under review. Tone: warm, professional, hopeful, reassuring. The email must: thank them sincerely for applying, acknowledge their application is being carefully reviewed, give a clear 5 business day timeline for a decision, and close positively. Write the email body only — no subject line. Keep it 120-160 words."
-            },
-            {
-              "role": "user",
-              "content": "=Write a holding email for:\nName: {{ $json.applicant_name }}\nRole: {{ $json.role.replace(/_/g, ' ') }}"
-            }
-          ]
-        },
-        "options": {
-          "temperature": 0.7
-        }
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({model:'gpt-4o',temperature:0.7,messages:[{role:'system',content:'You are a professional HR recruiter writing a holding email to a candidate under review. Tone: warm, professional, hopeful, reassuring. The email must: thank them sincerely for applying, acknowledge their application is being carefully reviewed, give a clear 5 business day timeline for a decision, and close positively. Write the email body only — no subject line. Keep it 120-160 words.'},{role:'user',content:'Write a holding email for: Name: ' + $json.applicant_name + '. Role: ' + $json.role.replace(/_/g,' ')}]}) }}",
+        "options": {}
       },
       "id": "n12",
       "name": "Under Review Email Agent",
-      "type": "n8n-nodes-base.openAi",
-      "typeVersion": 1.4,
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
       "position": [1680, 300],
       "credentials": {
         "openAiApi": {
@@ -370,7 +328,7 @@
         "sendTo": "={{ $('Validate & Extract Data').item.json.email }}",
         "subject": "={{ 'Your application for ' + $('Validate & Extract Data').item.json.role.replace(/_/g, ' ') + ' — Application Update' }}",
         "emailType": "text",
-        "message": "={{ $json.message?.content || $json.choices?.[0]?.message?.content || '' }}",
+        "message": "={{ $json.choices?.[0]?.message?.content || $json.message?.content || '' }}",
         "options": {}
       },
       "id": "n13",
@@ -387,33 +345,19 @@
     },
     {
       "parameters": {
-        "resource": "chat",
-        "modelId": {
-          "__rl": true,
-          "value": "gpt-4o",
-          "mode": "list",
-          "cachedResultName": "gpt-4o"
-        },
-        "messages": {
-          "values": [
-            {
-              "role": "system",
-              "content": "You are a compassionate HR recruiter writing a warm rejection email. Tone: kind, encouraging, genuinely human. The email must: thank the candidate warmly for their time and application, acknowledge the effort they put in, explain they have not been selected for this particular role, encourage them to apply for future suitable roles, and close with genuine good wishes for their career. Do NOT mention scores, specific reasons, or comparison with other candidates. Write the email body only — no subject line. Keep it 120-160 words."
-            },
-            {
-              "role": "user",
-              "content": "=Write a rejection email for:\nName: {{ $json.applicant_name }}\nRole: {{ $json.role.replace(/_/g, ' ') }}"
-            }
-          ]
-        },
-        "options": {
-          "temperature": 0.7
-        }
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({model:'gpt-4o',temperature:0.7,messages:[{role:'system',content:'You are a compassionate HR recruiter writing a warm rejection email. Tone: kind, encouraging, genuinely human. The email must: thank the candidate warmly for their time and application, acknowledge the effort they put in, explain they have not been selected for this particular role, encourage them to apply for future suitable roles, and close with genuine good wishes. Do NOT mention scores or specific reasons. Write the email body only — no subject line. Keep it 120-160 words.'},{role:'user',content:'Write a rejection email for: Name: ' + $json.applicant_name + '. Role: ' + $json.role.replace(/_/g,' ')}]}) }}",
+        "options": {}
       },
       "id": "n14",
       "name": "Rejected Email Agent",
-      "type": "n8n-nodes-base.openAi",
-      "typeVersion": 1.4,
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
       "position": [1680, 540],
       "credentials": {
         "openAiApi": {
@@ -427,7 +371,7 @@
         "sendTo": "={{ $('Validate & Extract Data').item.json.email }}",
         "subject": "={{ 'Regarding your application for ' + $('Validate & Extract Data').item.json.role.replace(/_/g, ' ') }}",
         "emailType": "text",
-        "message": "={{ $json.message?.content || $json.choices?.[0]?.message?.content || '' }}",
+        "message": "={{ $json.choices?.[0]?.message?.content || $json.message?.content || '' }}",
         "options": {}
       },
       "id": "n15",
@@ -444,7 +388,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const applicant = $('Validate & Extract Data').item.json;\nconst screening = $('Parse Screening Result').item.json;\n\nlet interviewTime = 'N/A';\ntry {\n  const cal = $('Book Interview').item.json;\n  interviewTime = cal.start?.dateTime || cal.start?.date || 'Booked';\n} catch (e) {\n  // Not shortlisted — no calendar event, that is fine\n}\n\nreturn [{\n  json: {\n    timestamp:         new Date().toISOString(),\n    applicant_name:    applicant.applicant_name,\n    email:             applicant.email,\n    role:              applicant.role,\n    overall_score:     screening.overall_score,\n    skills_match:      screening.skills_match,\n    experience_match:  screening.experience_match,\n    culture_fit:       screening.culture_fit,\n    decision:          screening.decision,\n    rationale:         screening.rationale,\n    email_sent:        'YES',\n    interview_time:    interviewTime,\n    red_flags:         Array.isArray(screening.red_flags) ? screening.red_flags.join('; ') : '',\n    strengths:         Array.isArray(screening.strengths)  ? screening.strengths.join('; ')  : ''\n  }\n}];"
+        "jsCode": "const applicant = $('Validate & Extract Data').item.json;\nconst screening = $('Parse Screening Result').item.json;\n\nlet interviewTime = 'N/A';\ntry {\n  const cal = $('Book Interview').item.json;\n  interviewTime = cal.start?.dateTime || cal.start?.date || 'Booked';\n} catch (e) {}\n\nreturn [{\n  json: {\n    timestamp:         new Date().toISOString(),\n    applicant_name:    applicant.applicant_name,\n    email:             applicant.email,\n    role:              applicant.role,\n    overall_score:     screening.overall_score,\n    skills_match:      screening.skills_match,\n    experience_match:  screening.experience_match,\n    culture_fit:       screening.culture_fit,\n    decision:          screening.decision,\n    rationale:         screening.rationale,\n    email_sent:        'YES',\n    interview_time:    interviewTime,\n    red_flags:         Array.isArray(screening.red_flags) ? screening.red_flags.join('; ') : '',\n    strengths:         Array.isArray(screening.strengths)  ? screening.strengths.join('; ')  : ''\n  }\n}];"
       },
       "id": "n16",
       "name": "Prepare Log Data",
@@ -586,7 +530,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const all = $input.all().map(i => i.json);\nconst yesterday = new Date();\nyesterday.setDate(yesterday.getDate() - 1);\nconst yd = yesterday.toISOString().split('T')[0];\n\nconst shortlisted = all.filter(r => {\n  const rowDate = (r.timestamp || '').split('T')[0];\n  return r.decision === 'Shortlisted' && rowDate === yd;\n});\n\nlet msg;\nif (shortlisted.length === 0) {\n  msg = '*HR Recruitment Daily Digest — ' + yd + '*\\n\\n_No shortlisted candidates yesterday._';\n} else {\n  const lines = shortlisted.map((c, i) =>\n    (i + 1) + '. *' + c.applicant_name + '* | ' + c.role + ' | Score: ' + c.overall_score + '/100 | Interview: ' + (c.interview_time || 'TBD')\n  );\n  msg = [\n    '*HR Recruitment Daily Digest — ' + yd + '*',\n    '*' + shortlisted.length + ' candidate(s) shortlisted yesterday:*',\n    '',\n    ...lines,\n    '',\n    '_Full details logged in Google Sheets and Notion_'\n  ].join('\\n');\n}\n\nreturn [{ json: { slack_message: msg, date: yd, count: shortlisted.length } }];"
+        "jsCode": "const all = $input.all().map(i => i.json);\nconst yesterday = new Date();\nyesterday.setDate(yesterday.getDate() - 1);\nconst yd = yesterday.toISOString().split('T')[0];\n\nconst shortlisted = all.filter(r => {\n  const rowDate = (r.timestamp || '').split('T')[0];\n  return r.decision === 'Shortlisted' && rowDate === yd;\n});\n\nlet msg;\nif (shortlisted.length === 0) {\n  msg = '*HR Recruitment Daily Digest — ' + yd + '*\\n\\n_No shortlisted candidates yesterday._';\n} else {\n  const lines = shortlisted.map((c, i) =>\n    (i + 1) + '. *' + c.applicant_name + '* | ' + c.role + ' | Score: ' + c.overall_score + '/100 | Interview: ' + (c.interview_time || 'TBD')\n  );\n  msg = ['*HR Recruitment Daily Digest — ' + yd + '*','*' + shortlisted.length + ' candidate(s) shortlisted yesterday:*','',...lines,'','_Full details logged in Google Sheets and Notion_'].join('\\n');\n}\n\nreturn [{ json: { slack_message: msg, date: yd, count: shortlisted.length } }];"
       },
       "id": "n21",
       "name": "Build Slack Digest",
@@ -627,7 +571,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const err = $json;\nconst log = {\n  timestamp:    new Date().toISOString(),\n  status:       'WORKFLOW_ERROR',\n  workflow:     err.workflow?.name || 'HR Recruitment Pipeline',\n  execution_id: err.execution?.id || 'unknown',\n  error_node:   err.execution?.lastNodeExecuted || 'unknown',\n  error_message: err.execution?.error?.message || 'Unknown error'\n};\nconsole.error('WORKFLOW ERROR:', JSON.stringify(log, null, 2));\nreturn [{ json: log }];"
+        "jsCode": "const err = $json;\nconst log = { timestamp: new Date().toISOString(), status: 'WORKFLOW_ERROR', workflow: err.workflow?.name || 'HR Recruitment Pipeline', execution_id: err.execution?.id || 'unknown', error_node: err.execution?.lastNodeExecuted || 'unknown', error_message: err.execution?.error?.message || 'Unknown error' };\nconsole.error('WORKFLOW ERROR:', JSON.stringify(log, null, 2));\nreturn [{ json: log }];"
       },
       "id": "n24",
       "name": "Handle Workflow Error",
@@ -709,7 +653,7 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "hr-pipeline-v1",
+  "versionId": "hr-pipeline-v2",
   "meta": {
     "templateCredsSetupCompleted": false
   },
