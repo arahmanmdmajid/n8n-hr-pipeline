@@ -1,0 +1,8 @@
+{
+  "applicant_name": "Test Error Case",
+  "email": "not-a-valid-email",
+  "role": "software_engineer",
+  "years_experience": 3,
+  "skills": ["Python"],
+  "cv_text": ""
+}

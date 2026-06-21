@@ -1,0 +1,8 @@
+{
+  "applicant_name": "Marcus Thompson",
+  "email": "marcus.thompson@example.com",
+  "role": "software_engineer",
+  "years_experience": 2,
+  "skills": ["JavaScript", "React", "Node.js", "MySQL", "Git"],
+  "cv_text": "Marcus Thompson — Frontend Developer\n\nSUMMARY\nEnthusiastic frontend developer with 2 years of experience building web applications. Comfortable with React and modern JavaScript. Looking to transition into a more senior full-stack role and expand cloud skills.\n\nEXPERIENCE\n\nFrontend Developer — WebAgency Co (2023–Present)\n- Built and maintained React web applications for 8 client projects\n- Integrated REST APIs built by backend team into frontend components\n- Fixed cross-browser compatibility bugs and improved page load performance by 20%\n- Participated in daily standups and weekly sprint planning\n\nJunior Web Developer — FreelanceHub (2022–2023)\n- Created landing pages and small web apps for local businesses\n- Used HTML, CSS, JavaScript and basic React\n- Managed MySQL databases for content management\n\nEDUCATION\nBSc Information Technology — Coventry University, 2022 (2:1)\n\nSKILLS\nLanguages: JavaScript, HTML, CSS, basic Python\nFrameworks: React, Node.js (basic), Express.js\nDatabases: MySQL, basic MongoDB\nTools: Git, VS Code, Figma (basic)\n\nNOTES\nCurrently taking an online AWS Cloud Practitioner course. Limited backend experience but eager to learn. No Docker or CI/CD experience yet."
+}
